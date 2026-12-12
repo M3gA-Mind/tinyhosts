@@ -122,11 +122,10 @@ pub async fn execute_json(request: &str) -> Result<String> {
 /// given build was compiled with.
 #[must_use]
 pub fn providers() -> Vec<&'static str> {
-    let mut available = Vec::new();
-    if cfg!(feature = "vercel") {
-        available.push(ProviderKind::Vercel.as_str());
-    }
-    available
+    [(ProviderKind::Vercel, cfg!(feature = "vercel"))]
+        .into_iter()
+        .filter_map(|(provider, built)| built.then_some(provider.as_str()))
+        .collect()
 }
 
 #[cfg(test)]

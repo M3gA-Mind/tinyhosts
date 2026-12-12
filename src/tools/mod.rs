@@ -108,16 +108,18 @@ pub fn resolve_in_workspace(workspace_dir: &Path, relative: &str) -> anyhow::Res
         anyhow::bail!("path must be relative to the workspace, not absolute: {relative}");
     }
 
-    let joined = workspace_dir.join(&candidate);
-    let canonical = joined
-        .canonicalize()
-        .map_err(|error| anyhow::anyhow!("cannot read {}: {error}", joined.display()))?;
+    // The workspace first, so a missing workspace is reported as such rather
+    // than as a missing path inside it.
     let root = workspace_dir.canonicalize().map_err(|error| {
         anyhow::anyhow!(
             "cannot read the workspace {}: {error}",
             workspace_dir.display()
         )
     })?;
+    let joined = workspace_dir.join(&candidate);
+    let canonical = joined
+        .canonicalize()
+        .map_err(|error| anyhow::anyhow!("cannot read {}: {error}", joined.display()))?;
 
     if !canonical.starts_with(&root) {
         anyhow::bail!("path escapes the workspace: {relative}");

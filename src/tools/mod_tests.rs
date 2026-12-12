@@ -64,6 +64,19 @@ fn a_path_outside_the_workspace_is_refused() {
 }
 
 #[test]
+fn a_missing_workspace_is_reported_as_the_workspace() {
+    let parent = tempfile::tempdir().expect("tempdir");
+    let missing = parent.path().join("missing");
+
+    let error = resolve_in_workspace(&missing, "site").expect_err("no workspace to read");
+
+    assert!(
+        error.to_string().contains("cannot read the workspace"),
+        "{error}"
+    );
+}
+
+#[test]
 fn a_file_is_not_a_deployable_directory() {
     let workspace = tempfile::tempdir().expect("tempdir");
     std::fs::write(workspace.path().join("page.tsx"), b"x").expect("write");

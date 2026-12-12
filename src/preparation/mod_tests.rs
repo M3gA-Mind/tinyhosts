@@ -162,6 +162,40 @@ fn workspace_symlink_is_refused_before_reading_credential_contents() {
     ));
 }
 
+#[cfg(unix)]
+#[test]
+fn a_workspace_reached_through_a_symlink_is_refused_as_not_canonical() {
+    let parent = tempfile::tempdir().unwrap();
+    let parent = parent.path().canonicalize().unwrap();
+    let site = parent.join("site");
+    std::fs::create_dir(&site).unwrap();
+    std::fs::write(site.join("index.html"), "safe").unwrap();
+    let alias = parent.join("alias");
+    std::os::unix::fs::symlink(&site, &alias).unwrap();
+    let scope = AuthorizedDirectory {
+        workspace: alias.to_string_lossy().into(),
+        ..input(&site)
+    };
+    assert!(matches!(
+        prepare_bundle(&scope),
+        Err(Error::PreparationPath { .. })
+    ));
+}
+
+#[test]
+fn a_workspace_that_does_not_exist_is_refused_as_unreadable() {
+    let parent = tempfile::tempdir().unwrap();
+    let missing = parent.path().canonicalize().unwrap().join("missing");
+    let scope = AuthorizedDirectory {
+        workspace: missing.to_string_lossy().into(),
+        ..input(parent.path())
+    };
+    assert!(matches!(
+        prepare_bundle(&scope),
+        Err(Error::ReadBundle { .. })
+    ));
+}
+
 #[test]
 fn long_relative_paths_are_refused_before_collection() {
     let root = tempfile::tempdir().unwrap();
